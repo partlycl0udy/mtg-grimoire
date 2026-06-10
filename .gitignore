@@ -1,0 +1,6 @@
+mtg.db
+output/
+*.pyc
+__pycache__/
+.env
+scryfall_cache.json
