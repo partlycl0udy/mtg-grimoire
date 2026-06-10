@@ -19,7 +19,7 @@ A Magic: The Gathering deck intelligence pipeline that fetches decklists from Ar
 ```
 mtg-grimoire/
 ├── agent.py              # Orchestrates the full pipeline
-├── archidekt_client.py   # Archidekt API client
+├── archidekt_client.py   # Archidekt API client (with scraping fallback)
 ├── scryfall_client.py    # Scryfall API client with caching
 ├── db_migrate.py         # SQLite schema + JSON import
 ├── output/               # Per-deck enriched JSON files (gitignored)
@@ -30,8 +30,23 @@ mtg-grimoire/
 
 ## Quickstart
 
+### 1. Install dependencies
+
 ```bash
 pip install -r requirements.txt
+```
+
+### 2. Install Playwright browser (scraping fallback only)
+
+```bash
+playwright install chromium
+```
+
+> Playwright is only used if the Archidekt API returns no results. For most users the API path is sufficient and Chromium won't be invoked.
+
+### 3. Run the pipeline
+
+```bash
 python agent.py YOUR_ARCHIDEKT_USERNAME
 ```
 
@@ -49,13 +64,13 @@ python db_migrate.py --output PATH  # Import from a custom output directory
 
 ## Database schema
 
-| Table        | Description                                              |
-|--------------|----------------------------------------------------------|
-| `users`      | Archidekt usernames and sync timestamps                  |
-| `decks`      | Deck metadata (name, format, source URL, timestamps)     |
-| `cards`      | Enriched card data keyed by Scryfall ID                  |
-| `deck_cards` | Junction table linking cards to decks with quantity/category |
-| `rulings`    | Card rulings keyed by oracle ID                          |
+| Table        | Description                                                      |
+|--------------|------------------------------------------------------------------|
+| `users`      | Archidekt usernames and sync timestamps                          |
+| `decks`      | Deck metadata (name, format, source URL, timestamps)             |
+| `cards`      | Enriched card data keyed by Scryfall ID                          |
+| `deck_cards` | Junction table linking cards to decks with quantity and category |
+| `rulings`    | Card rulings keyed by oracle ID                                  |
 
 ### Cards table highlights
 
@@ -84,6 +99,7 @@ python db_migrate.py --output PATH  # Import from a custom output directory
 
 ## Notes
 
-- Scryfall data is cached locally to minimize API calls and respect rate limits
+- Scryfall data is cached locally to `scryfall_cache.json` to minimize API calls and respect rate limits
 - The pipeline uses resume tracking via `output/.progress.json` so long syncs survive interruptions
 - The database is fully rebuildable from the JSON output files at any time
+- `sqlite3` is part of the Python standard library — no separate install needed
